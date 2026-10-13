@@ -193,6 +193,7 @@ const INTENT_LABEL: Record<IntentId, string> = {
   ai: 'AI and ML work',
   founder: 'Startup and founder work',
   filesystem: 'Filesystem',
+  blog: 'Blog',
 };
 
 function intentSuggestion(intent: IntentId): Suggestion {

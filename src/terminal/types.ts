@@ -50,13 +50,28 @@ export type ListItem = {
   cmd: string;
 };
 
-export type PreLine = { text: string; tone?: 'accent' | 'dim' | 'dir' };
+export type BlogPost = {
+  id: string;
+  path: string;
+  title: string;
+  /** ISO date, e.g. 2026-10-13 */
+  published: string;
+  readTime: string;
+  /** the one line a reader sees before anything else */
+  preface: string;
+  desc: string;
+  tags: string[];
+  paras: string[];
+};
+
+export type PreLine ={ text: string; tone?: 'accent' | 'dim' | 'dir' };
 
 export type Block =
   | { t: 'text'; paras: string[] }
   | { t: 'note'; text: string }
   | { t: 'pre'; caption?: string; lines: PreLine[] }
   | { t: 'card'; project: CardProject }
+  | { t: 'post'; post: BlogPost }
   | { t: 'list'; items: ListItem[] }
   | { t: 'grid'; cells: KV[] }
   | { t: 'defs'; rows: KV[] }

@@ -1,9 +1,10 @@
+import { BLOG, postDate } from './blog';
 import { COMMANDS, EXPERIENCE, LEADERSHIP, PROJECTS, SKILLS } from './data';
 import { ENTITIES } from './nlp/corpus';
 import { nearest } from './nlp/fuzzy';
 import { INTENTS } from './nlp/intents';
 import { route } from './nlp/router';
-import type { Answer, Block, Experience, ListItem, PreLine, Project } from './types';
+import type { Answer, Block, BlogPost, Experience, ListItem, PreLine, Project } from './types';
 
 export type ResolveContext = { cmdHistory: string[] };
 
@@ -48,6 +49,16 @@ function expAnswer(x: Experience, deep?: boolean): Answer {
           { label: 'Résumé', cmd: '/resume' },
         ],
       },
+    ],
+  };
+}
+
+function postAnswer(b: BlogPost): Answer {
+  return {
+    tools: T('Read(' + b.path + ')'),
+    blocks: [
+      { t: 'post', post: b },
+      links({ label: 'All posts', cmd: '/blog' }, { label: 'What I’m building', cmd: '/current' }, { label: 'Email me about it', cmd: '/contact' }),
     ],
   };
 }
@@ -148,6 +159,19 @@ function resolveCommand(q: string, ctx: ResolveContext): Answer {
       ],
     };
 
+  if (/^(blog|posts|writing|ls blog|cd blog)$/.test(bare))
+    return {
+      tools: T('List(blog/)'),
+      blocks: [
+        { t: 'text', paras: ['Longer-form notes on what I’m building and researching. Open one to read it in place.'] },
+        {
+          t: 'list',
+          items: BLOG.map((b) => ({ title: b.title, meta: postDate(b), desc: b.desc, tags: b.tags, action: 'read →', cmd: 'open ' + b.id })),
+        },
+        links({ label: 'What I’m building', cmd: '/current' }, { label: 'Projects', cmd: '/projects' }),
+      ],
+    };
+
   const openMatch = low.match(/^(?:open|cat|cd|show|read)\s+(.+)$/);
   if (openMatch) {
     const key = openMatch[1]
@@ -155,12 +179,16 @@ function resolveCommand(q: string, ctx: ResolveContext): Answer {
       .replace(/\/$/, '')
       .replace(/^projects?\//, '')
       .replace(/^experience\//, '')
+      .replace(/^blog\//, '')
       .trim();
     if (key === 'about') return resolveCommand('/about', ctx);
     if (key === 'resume') return resolveCommand('/resume', ctx);
     if (key === 'contact') return resolveCommand('/contact', ctx);
     if (key === 'projects') return resolveCommand('/projects', ctx);
     if (key === 'experience') return resolveCommand('/experience', ctx);
+    if (key === 'blog') return resolveCommand('/blog', ctx);
+    const post = BLOG.find((b) => b.id === key);
+    if (post) return postAnswer(post);
     const p = PROJECTS.find((x) => x.id === key || x.name.toLowerCase() === key);
     if (p)
       return {
@@ -292,6 +320,8 @@ function resolveCommand(q: string, ctx: ResolveContext): Answer {
             { text: '│   ├── echoboard/' },
             { text: '│   ├── sailo/' },
             { text: '│   └── routini/' },
+            { text: '├── blog/', tone: 'dir' },
+            { text: '│   └── eval-tasks.md' },
             { text: '├── leadership.md' },
             { text: '├── resume.pdf' },
             { text: '└── contact.md' },

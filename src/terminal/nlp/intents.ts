@@ -22,7 +22,8 @@ export type IntentId =
   | 'systems'
   | 'ai'
   | 'founder'
-  | 'filesystem';
+  | 'filesystem'
+  | 'blog';
 
 export type Intent = {
   id: IntentId;
@@ -280,6 +281,24 @@ export const INTENTS: Intent[] = [
       'do you run a business',
       'founding engineer experience',
       'have you been at an early stage startup',
+    ],
+  },
+  {
+    id: 'blog',
+    cmd: '/blog',
+    examples: [
+      'do you have a blog',
+      'blog',
+      'blog posts',
+      'what have you written',
+      'show me your writing',
+      'have you written anything',
+      'articles',
+      'essays',
+      'read your posts',
+      'what are you researching',
+      'skill evals',
+      'eval tasks',
     ],
   },
   {

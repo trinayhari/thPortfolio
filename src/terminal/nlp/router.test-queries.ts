@@ -38,6 +38,9 @@ export const QUERIES: Expectation[] = [
   { q: 'i am a recruiter', expect: 'contact' },
   { q: 'what can i ask you', expect: 'help' },
   { q: 'what can you do', expect: 'help' },
+  { q: 'do you have a blog', expect: 'blog' },
+  { q: 'what have you written', expect: 'blog' },
+  { q: 'what are you researching', expect: 'blog' },
 
   /* analytical intents */
   { q: 'what is the hardest thing you have built', expect: 'hardest' },

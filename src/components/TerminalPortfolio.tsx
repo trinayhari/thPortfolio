@@ -1,9 +1,10 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import type { KeyboardEvent as ReactKeyboardEvent, ReactNode, RefObject } from 'react';
+import { BLOG, commandForPath, postDate, postPath } from '../terminal/blog';
 import { AVATAR, COMMANDS, EXPERIENCE, PALETTE, PROJECTS, RESUME_PDF, TREE } from '../terminal/data';
 import type { CommandDef, PaletteItem } from '../terminal/data';
 import { resolve } from '../terminal/resolve';
-import type { Block, Entry } from '../terminal/types';
+import type { Answer, Block, Entry } from '../terminal/types';
 import '../terminal/terminal.css';
 
 type Props = {
@@ -34,10 +35,48 @@ function toolSub(label: string): string {
     for (let i = 0; i < m[1].length; i++) h = (h * 31 + m[1].charCodeAt(i)) % 400;
     return 'read ' + (40 + h) + ' lines';
   }
+  if (label === 'List(blog/)') return 'listed ' + BLOG.length + (BLOG.length === 1 ? ' post' : ' posts');
   if (/^List\(/.test(label)) return 'listed 5 entries';
   if (/^Exec\(/.test(label)) return 'exit 0';
   if (/^Warn\(/.test(label)) return 'placeholder content — not yet written';
   return '';
+}
+
+/* Not read from document.title: a post's static page ships with the post's
+   title, and going home from there should not keep it. */
+const BASE_TITLE = 'Trinayaan Hariharan — Terminal Portfolio';
+
+/** Where a finished answer can be shared from: a post, the blog, or home. */
+function locationFor(res: Answer): { path: string; title: string } {
+  const post = res.blocks.find((b) => b.t === 'post');
+  if (post && post.t === 'post') return { path: postPath(post.post.id), title: post.post.title + ' — Trinayaan Hariharan' };
+  if (res.tools.includes('List(blog/)')) return { path: '/blog', title: 'Blog — Trinayaan Hariharan' };
+  return { path: '/', title: BASE_TITLE };
+}
+
+/* Replace rather than push: the transcript is the history, and a back button
+   that rewinds the address bar without rewinding the terminal would lie. */
+function syncLocation(loc: { path: string; title: string }) {
+  if (window.location.pathname !== loc.path) window.history.replaceState(null, '', loc.path);
+  document.title = loc.title;
+}
+
+function CopyLink({ path }: { path: string }) {
+  const [copied, setCopied] = useState(false);
+  const copy = () => {
+    navigator.clipboard
+      ?.writeText(window.location.origin + path)
+      .then(() => {
+        setCopied(true);
+        window.setTimeout(() => setCopied(false), 1600);
+      })
+      .catch(() => {});
+  };
+  return (
+    <button className="tp-post-copy" onClick={copy}>
+      {copied ? 'link copied ✓' : 'copy link'}
+    </button>
+  );
 }
 
 export default function TerminalPortfolio({ showSidebar = false, streamSpeed = 7 }: Props) {
@@ -182,6 +221,7 @@ export default function TerminalPortfolio({ showSidebar = false, streamSpeed = 7
         clearTimers();
         historyRef.current = [q, ...historyRef.current].slice(0, 12);
         setEntries([]);
+        syncLocation({ path: '/', title: BASE_TITLE });
         setCmdHistory(historyRef.current);
         setInput('');
         setPaletteOpen(false);
@@ -192,6 +232,7 @@ export default function TerminalPortfolio({ showSidebar = false, streamSpeed = 7
 
       clearTimers();
       const res = resolve(q, { cmdHistory: historyRef.current });
+      syncLocation(locationFor(res));
       const id = seqRef.current + 1;
       seqRef.current = id;
       const entry: Entry = { id, query: q, tools: res.tools || [], toolsShown: 0, blocks: res.blocks, phase: 'tools' };
@@ -236,6 +277,22 @@ export default function TerminalPortfolio({ showSidebar = false, streamSpeed = 7
   }, []);
 
   useEffect(() => () => clearTimers(), [clearTimers]);
+
+  /* A shared link (/blog, /blog/<id>) opens straight onto what it points at.
+     Deferred a tick so StrictMode's mount–unmount–mount cancels the first
+     attempt instead of letting the unmount's clearTimers strand it mid-answer;
+     the ref stops it running again if `run` is ever recreated. */
+  const booted = useRef(false);
+  useEffect(() => {
+    if (booted.current) return;
+    const t = window.setTimeout(() => {
+      booted.current = true;
+      const cmd = commandForPath(window.location.pathname);
+      if (cmd) run(cmd);
+      else if (window.location.pathname !== '/') syncLocation({ path: '/', title: BASE_TITLE });
+    }, 0);
+    return () => window.clearTimeout(t);
+  }, [run]);
 
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
@@ -674,6 +731,29 @@ function renderBlocks(
             ))}
           </div>
         </div>
+      );
+    } else if (b.t === 'post') {
+      const p = b.post;
+      out.push(
+        <article className="tp-post" key={bi}>
+          <header className="tp-post-head">
+            <div className="tp-card-path">{p.path}</div>
+            <div className="tp-post-kicker">PREFACE</div>
+            <h2 className="tp-post-preface">{p.preface}</h2>
+            <div className="tp-post-meta">
+              <span className="tp-post-title">{p.title}</span>
+              <span>{postDate(p) + ' · ' + p.readTime}</span>
+              <CopyLink path={postPath(p.id)} />
+            </div>
+          </header>
+          <div className="tp-post-body">
+            {p.paras.map((para, i) => (
+              <p className="tp-post-para" key={i}>
+                {para}
+              </p>
+            ))}
+          </div>
+        </article>
       );
     } else if (b.t === 'list') {
       out.push(
