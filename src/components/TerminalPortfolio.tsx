@@ -14,7 +14,7 @@ type Props = {
   streamSpeed?: number;
 };
 
-const HERO_COMMANDS = ['/projects', '/experience', '/current', '/resume', '/help'].map((cmd) => ({
+const HERO_COMMANDS = ['/projects', '/experience', '/current', '/blog', '/resume', '/help'].map((cmd) => ({
   cmd,
   hint: COMMANDS.find((c) => c.cmd === cmd)?.hint || '',
 }));
