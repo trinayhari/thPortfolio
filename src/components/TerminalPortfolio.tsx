@@ -3,6 +3,7 @@ import type { KeyboardEvent as ReactKeyboardEvent, ReactNode, RefObject } from '
 import { BLOG, commandForPath, postDate, postPath } from '../terminal/blog';
 import { AVATAR, COMMANDS, EXPERIENCE, PALETTE, PROJECTS, RESUME_PDF, TREE } from '../terminal/data';
 import type { CommandDef, PaletteItem } from '../terminal/data';
+import { pageview } from '@vercel/analytics';
 import { resolve } from '../terminal/resolve';
 import type { Answer, Block, Entry } from '../terminal/types';
 import '../terminal/terminal.css';
@@ -59,6 +60,16 @@ function locationFor(res: Answer): { path: string; title: string } {
 function syncLocation(loc: { path: string; title: string }) {
   if (window.location.pathname !== loc.path) window.history.replaceState(null, '', loc.path);
   document.title = loc.title;
+  trackView(loc.path);
+}
+
+/* One view per arrival at a page — asking three questions on the home
+   screen is one visit to /, not three. */
+let lastTracked: string | null = null;
+function trackView(path: string) {
+  if (path === lastTracked) return;
+  lastTracked = path;
+  pageview({ route: path, path });
 }
 
 function CopyLink({ path }: { path: string }) {
@@ -289,7 +300,7 @@ export default function TerminalPortfolio({ showSidebar = false, streamSpeed = 7
       booted.current = true;
       const cmd = commandForPath(window.location.pathname);
       if (cmd) run(cmd);
-      else if (window.location.pathname !== '/') syncLocation({ path: '/', title: BASE_TITLE });
+      else syncLocation({ path: '/', title: BASE_TITLE });
     }, 0);
     return () => window.clearTimeout(t);
   }, [run]);
