@@ -31,6 +31,7 @@ const ALIASES: Record<string, string[]> = {
   proq: [],
   sailo: [],
   routini: [],
+  diagrammar: ['diagram grammar'],
 };
 
 /**

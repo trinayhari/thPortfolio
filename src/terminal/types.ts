@@ -13,6 +13,8 @@ export type Project = {
   tags: string[];
   keywords: string[];
   sections: { label: string; body: string }[];
+  /** outside links (repo, package, live site) shown on the card */
+  links?: ExtLink[];
 };
 
 export type Experience = {
@@ -29,8 +31,12 @@ export type Experience = {
 
 export type KV = { k: string; v: string };
 
+export type ExtLink = { label: string; href: string };
+
 export type CardProject = {
   name: string;
+  /** outside links (repo, package, live site) shown under the stack */
+  links?: ExtLink[];
   path: string;
   subtitle: string;
   status: string;
@@ -50,6 +56,19 @@ export type ListItem = {
   cmd: string;
 };
 
+/**
+ * One piece of a post body. A plain string is a paragraph; the rest are the
+ * few things a technical post needs beyond prose. Media paths are site paths
+ * under public/, e.g. /media/diagrammar/demo.mp4.
+ */
+export type PostPart =
+  | string
+  | { t: 'h'; text: string }
+  | { t: 'code'; text: string; caption?: string }
+  | { t: 'img'; src: string; alt: string; caption?: string }
+  | { t: 'video'; src: string; poster?: string; alt: string; caption?: string }
+  | { t: 'links'; items: ExtLink[] };
+
 export type BlogPost = {
   id: string;
   path: string;
@@ -61,7 +80,7 @@ export type BlogPost = {
   preface: string;
   desc: string;
   tags: string[];
-  paras: string[];
+  paras: PostPart[];
 };
 
 export type PreLine ={ text: string; tone?: 'accent' | 'dim' | 'dir' };

@@ -14,6 +14,52 @@ export const postDate = (b: BlogPost) =>
 
 export const BLOG: BlogPost[] = [
   {
+    id: 'diagrammar',
+    path: 'blog/diagrammar.md',
+    title: 'Diagrammar: one standard for how AI agents draw diagrams',
+    published: '2026-12-16',
+    readTime: '3 min read',
+    preface: 'Ask 3 AI agents for a diagram and you\'ll get 3 different things.',
+    desc: 'Mermaid, ASCII art, or a PNG you can\'t edit. There\'s no standard for how agents draw diagrams, so I built one: an open-source MCP server and live editor where agents draw, you drag, and you\'re both working on the same file.',
+    tags: ['agents', 'mcp', 'open source'],
+    paras: [
+      'Ask 3 AI agents for a diagram and you\'ll get 3 different things: Mermaid, ASCII art, or a PNG you can\'t edit.',
+      'There\'s no standard for how agents draw diagrams. So I built one.',
+      'Diagrammar is an open-source MCP server and live editor. Agents draw, you drag, and you\'re both working on the same file.',
+      {
+        t: 'video',
+        src: '/media/diagrammar/demo.mp4',
+        poster: '/media/diagrammar/demo-poster.jpg',
+        alt: 'Claude Code draws an AWS checkout diagram over MCP, then a person drags a node and the code updates',
+        caption: 'Claude Code draws a diagram over MCP. Its edits show up live, marked in pink, one click to undo. Drag a node and the code updates.',
+      },
+      { t: 'h', text: 'Try it' },
+      'Try it in one line:',
+      { t: 'code', text: 'npx diagrammar serve' },
+      'Add it to Claude Code:',
+      { t: 'code', text: 'claude mcp add diagrammar -- npx -y diagrammar mcp --dir ./diagrams' },
+      'It also works with Codex, Cursor and Claude Desktop. It has the official AWS, Azure, GCP and Kubernetes icons. It also imports Terraform, Kubernetes, Helm and Mermaid.',
+      { t: 'h', text: 'From Terraform to a diagram' },
+      'Point it at your Terraform and it draws your architecture with real AWS Cloud, Region, VPC and subnet boundaries. Drag anything and the `.dg` file updates.',
+      {
+        t: 'img',
+        src: '/media/diagrammar/terraform-aws.png',
+        alt: 'A diagram imported from Terraform: an AWS us-east-1 boundary holding an S3 bucket, a VPC with a public subnet, an RDS instance and an EC2 web server, security groups, and a Lambda function with its IAM role',
+        caption: 'Imported from Terraform with diagrammar import terraform, dark theme.',
+      },
+      'Under the hood every diagram is a short text file, so it lives in your repo next to the code it describes and shows up in a diff like anything else. Layout is automatic, and when the agent edits again it keeps the layout you dragged into place.',
+      { t: 'h', text: 'Links' },
+      'It\'s open source and MIT licensed. Try it, break it, and tell me what it gets wrong.',
+      {
+        t: 'links',
+        items: [
+          { label: 'github.com/trinayhari/diagrammar', href: 'https://github.com/trinayhari/diagrammar' },
+          { label: 'npm: diagrammar', href: 'https://www.npmjs.com/package/diagrammar' },
+        ],
+      },
+    ],
+  },
+  {
     id: 'eval-tasks',
     path: 'blog/eval-tasks.md',
     title: 'Keeping agent skills alive as models change',
@@ -38,5 +84,5 @@ export function commandForPath(pathname: string): string | null {
   const m = pathname.replace(/\/+$/, '').match(/^\/blog(?:\/([^/]+))?$/);
   if (!m) return null;
   const post = m[1] && BLOG.find((b) => b.id === decodeURIComponent(m[1]));
-  return post ? 'open ' + post.id : '/blog';
+  return post ? 'open blog/' + post.id : '/blog';
 }

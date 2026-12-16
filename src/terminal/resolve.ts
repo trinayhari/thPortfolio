@@ -137,7 +137,7 @@ function resolveCommand(q: string, ctx: ResolveContext): Answer {
     return {
       tools: T('List(projects/)', 'Read(projects/*/README.md)'),
       blocks: [
-        { t: 'text', paras: ['Five worth showing. Slait is the one I’m building now and the one I’d point at first; Proq is early; the rest are shipped. Open any of them for the full write-up.'] },
+        { t: 'text', paras: ['Six worth showing. Slait is the one I’m building now and the one I’d point at first; Diagrammar is the newest, open source on npm; Proq is early; the rest are shipped. Open any of them for the full write-up.'] },
         {
           t: 'list',
           items: PROJECTS.map((p) => ({ title: p.name + (p.draft ? '  ·  draft' : ''), meta: p.period, desc: p.desc, tags: p.stack.slice(0, 4), action: 'open →', cmd: 'open ' + p.id })),
@@ -166,7 +166,7 @@ function resolveCommand(q: string, ctx: ResolveContext): Answer {
         { t: 'text', paras: ['Longer-form notes on what I’m building and researching. Open one to read it in place.'] },
         {
           t: 'list',
-          items: BLOG.map((b) => ({ title: b.title, meta: postDate(b), desc: b.desc, tags: b.tags, action: 'read →', cmd: 'open ' + b.id })),
+          items: BLOG.map((b) => ({ title: b.title, meta: postDate(b), desc: b.desc, tags: b.tags, action: 'read →', cmd: 'open blog/' + b.id })),
         },
         links({ label: 'What I’m building', cmd: '/current' }, { label: 'Projects', cmd: '/projects' }),
       ],
@@ -187,13 +187,22 @@ function resolveCommand(q: string, ctx: ResolveContext): Answer {
     if (key === 'projects') return resolveCommand('/projects', ctx);
     if (key === 'experience') return resolveCommand('/experience', ctx);
     if (key === 'blog') return resolveCommand('/blog', ctx);
+    /* A post and a project can share a name (diagrammar): blog/<id> or <id>.md
+       is the post, a bare name is the project. */
+    const raw = openMatch[1].trim();
+    const wantsPost = /^blog\//.test(raw) || (/\.md$/.test(raw) && !/^projects?\//.test(raw));
     const post = BLOG.find((b) => b.id === key);
-    if (post) return postAnswer(post);
     const p = PROJECTS.find((x) => x.id === key || x.name.toLowerCase() === key);
+    if (post && (wantsPost || !p)) return postAnswer(post);
     if (p)
       return {
         tools: T('Read(' + p.path + ')', p.draft ? 'Warn(draft: placeholder content)' : 'Read(' + p.path.replace('README.md', 'architecture.md') + ')'),
-        blocks: [{ t: 'card', project: p }, links({ label: 'Back to projects', cmd: '/projects' }, { label: 'How I work', cmd: '/about' })],
+        blocks: [
+          { t: 'card', project: p },
+          BLOG.some((b) => b.id === p.id)
+            ? links({ label: 'Read the post', cmd: 'open blog/' + p.id }, { label: 'Back to projects', cmd: '/projects' }, { label: 'How I work', cmd: '/about' })
+            : links({ label: 'Back to projects', cmd: '/projects' }, { label: 'How I work', cmd: '/about' }),
+        ],
       };
     const x = EXPERIENCE.find((v) => v.id === key || v.company.toLowerCase().includes(key));
     if (x) return expAnswer(x);
@@ -315,12 +324,14 @@ function resolveCommand(q: string, ctx: ResolveContext): Answer {
             { text: '│   ├── travelers-xml.md' },
             { text: '│   └── paybridge.md' },
             { text: '├── projects/', tone: 'dir' },
+            { text: '│   ├── diagrammar/  ← open source · npm' },
             { text: '│   ├── slait/       ← building · live' },
             { text: '│   ├── proq/        ← draft' },
             { text: '│   ├── echoboard/' },
             { text: '│   ├── sailo/' },
             { text: '│   └── routini/' },
             { text: '├── blog/', tone: 'dir' },
+            { text: '│   ├── diagrammar.md' },
             { text: '│   └── eval-tasks.md' },
             { text: '├── leadership.md' },
             { text: '├── resume.pdf' },
