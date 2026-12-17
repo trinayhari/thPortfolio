@@ -55,6 +55,8 @@ export const QUERIES: Expectation[] = [
 
   /* named entities */
   { q: 'tell me about slait', expect: 'entity:slait' },
+  { q: 'tell me about diagrammar', expect: 'entity:diagrammar' },
+  { q: 'diagramar', expect: 'entity:diagrammar', note: 'typo' },
   { q: 'what did you do at amazon', expect: 'entity:aws' },
   { q: 'aws', expect: 'entity:aws' },
   { q: 'travelers', expect: 'entity:travelers' },

@@ -5,7 +5,7 @@ import { AVATAR, COMMANDS, EXPERIENCE, PALETTE, PROJECTS, RESUME_PDF, TREE } fro
 import type { CommandDef, PaletteItem } from '../terminal/data';
 import { pageview } from '@vercel/analytics';
 import { resolve } from '../terminal/resolve';
-import type { Answer, Block, Entry } from '../terminal/types';
+import type { Answer, Block, Entry, ExtLink, PostPart } from '../terminal/types';
 import '../terminal/terminal.css';
 
 type Props = {
@@ -37,6 +37,7 @@ function toolSub(label: string): string {
     return 'read ' + (40 + h) + ' lines';
   }
   if (label === 'List(blog/)') return 'listed ' + BLOG.length + (BLOG.length === 1 ? ' post' : ' posts');
+  if (label === 'List(projects/)') return 'listed ' + PROJECTS.length + ' entries';
   if (/^List\(/.test(label)) return 'listed 5 entries';
   if (/^Exec\(/.test(label)) return 'exit 0';
   if (/^Warn\(/.test(label)) return 'placeholder content — not yet written';
@@ -87,6 +88,72 @@ function CopyLink({ path }: { path: string }) {
     <button className="tp-post-copy" onClick={copy}>
       {copied ? 'link copied ✓' : 'copy link'}
     </button>
+  );
+}
+
+/** Outside links: always a new tab, since leaving loses the terminal session. */
+function ExtLinks({ items, className }: { items: ExtLink[]; className: string }) {
+  return (
+    <div className={className}>
+      {items.map((l, i) => (
+        <a className="tp-ext-link" href={l.href} target="_blank" rel="noreferrer" key={i}>
+          {l.label + ' ↗'}
+        </a>
+      ))}
+    </div>
+  );
+}
+
+/** A paragraph, with `backticks` set as inline code. */
+function Para({ text }: { text: string }) {
+  const bits = text.split(/(`[^`]+`)/);
+  return (
+    <p className="tp-post-para">
+      {bits.map((b, i) => (b.length > 2 && b.startsWith('`') && b.endsWith('`') ? <code key={i}>{b.slice(1, -1)}</code> : b))}
+    </p>
+  );
+}
+
+function CodeBlock({ text, caption }: { text: string; caption?: string }) {
+  const [copied, setCopied] = useState(false);
+  const copy = () => {
+    navigator.clipboard
+      ?.writeText(text)
+      .then(() => {
+        setCopied(true);
+        window.setTimeout(() => setCopied(false), 1600);
+      })
+      .catch(() => {});
+  };
+  return (
+    <figure className="tp-post-code">
+      <div className="tp-post-code-bar">
+        <span>{caption || 'shell'}</span>
+        <button className="tp-post-copy" onClick={copy}>
+          {copied ? 'copied ✓' : 'copy'}
+        </button>
+      </div>
+      <pre>
+        <code>{text}</code>
+      </pre>
+    </figure>
+  );
+}
+
+function PostPartView({ part }: { part: PostPart }) {
+  if (typeof part === 'string') return <Para text={part} />;
+  if (part.t === 'h') return <h3 className="tp-post-h">{part.text}</h3>;
+  if (part.t === 'code') return <CodeBlock text={part.text} caption={part.caption} />;
+  if (part.t === 'links') return <ExtLinks items={part.items} className="tp-post-links" />;
+  return (
+    <figure className="tp-post-media">
+      {part.t === 'img' ? (
+        <img src={part.src} alt={part.alt} loading="lazy" />
+      ) : (
+        <video src={part.src} poster={part.poster} aria-label={part.alt} autoPlay muted loop playsInline controls preload="metadata" />
+      )}
+      {part.caption && <figcaption>{part.caption}</figcaption>}
+    </figure>
   );
 }
 
@@ -733,6 +800,7 @@ function renderBlocks(
               ))}
             </div>
           </div>
+          {p.links && p.links.length > 0 && <ExtLinks items={p.links} className="tp-card-links" />}
           <div className="tp-card-sections">
             {p.sections.map((sec, i) => (
               <div className="tp-card-section" key={i}>
@@ -758,11 +826,7 @@ function renderBlocks(
             </div>
           </header>
           <div className="tp-post-body">
-            {p.paras.map((para, i) => (
-              <p className="tp-post-para" key={i}>
-                {para}
-              </p>
-            ))}
+            {p.paras.map((part, i) => <PostPartView part={part} key={i} />)}
           </div>
         </article>
       );
